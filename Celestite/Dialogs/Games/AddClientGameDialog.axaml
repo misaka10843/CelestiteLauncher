@@ -31,7 +31,11 @@
 						</Border>
 						<StackPanel VerticalAlignment="Center" Spacing="2">
 							<TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxWidth="385" />
-							<TextBlock Text="{Binding ProductId}" Theme="{StaticResource CaptionTextBlockStyle}" />
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<TextBlock Text="DMM" IsVisible="{Binding !IsFanzaCatalog}" Theme="{StaticResource CaptionTextBlockStyle}"/>
+								<TextBlock Text="FANZA" IsVisible="{Binding IsFanzaCatalog}" Theme="{StaticResource CaptionTextBlockStyle}"/>
+								<TextBlock Text="{Binding ProductId}" Theme="{StaticResource CaptionTextBlockStyle}"/>
+							</StackPanel>
 						</StackPanel>
 					</StackPanel>
 				</DataTemplate>

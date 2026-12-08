@@ -1,7 +1,7 @@
 {
   "LoginSubtitle": "Login to DMM.com",
   "CatalogSearch": "Find a game by title or ID",
-  "CatalogSearchScope": "Filters the free-game catalog loaded from DMM. Paid games and titles outside this catalog are excluded.",
+  "CatalogSearchScope": "Filters the loaded DMM free-game catalog. Enable FANZA to include its free games.",
   "GameLaunching": "Launching…",
   "GameLaunchStarted": "Game process started.",
   "GameLaunchTimedOut": "Could not launch the game because DMM did not respond in time. Check your connection or proxy and try again.",

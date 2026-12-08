@@ -265,23 +265,31 @@ namespace Celestite.ViewModels.Pages
             var games = new List<SearchGameData>();
             bool adultMode = DmmGamePlayerApiHelper.IsAdultMode;
             string article = browser ? "browser:1" : "download:1";
-            for (int page = 1; ; page++)
+            foreach (bool fanza in adultMode ? new[] { false, true } : new[] { false })
             {
-                var response = await DmmGamePlayerApiHelper.Search(REQUEST_FLOOR.FREE, article, pageSize, page);
-                if (response.Failed || response.Value is not { List: { } items } catalog)
+                for (int page = 1; ; page++)
                 {
-                    NotificationHelper.Warn(Localization.CatalogLoadFailed);
-                    return false;
+                    var response = await DmmGamePlayerApiHelper.Search(REQUEST_FLOOR.FREE, article, pageSize, page, adult: fanza);
+                    if (adultMode != DmmGamePlayerApiHelper.IsAdultMode) return false;
+                    if (response.Failed || response.Value is not { List: { } items } catalog)
+                    {
+                        NotificationHelper.Warn(Localization.CatalogLoadFailed);
+                        return false;
+                    }
+                    foreach (var game in items)
+                    {
+                        if (string.IsNullOrWhiteSpace(game.ProductId) || (browser && game.TransformGameId.Length == 0))
+                            continue;
+                        game.IsFanzaCatalog = fanza;
+                        games.Add(game);
+                    }
+                    if (items.Count == 0 || (long)page * pageSize >= catalog.TotalHitCount) break;
                 }
-                if (adultMode != DmmGamePlayerApiHelper.IsAdultMode) return false;
-                games.AddRange(browser ? items.Where(game => game.TransformGameId.Length != 0) : items);
-                if (items.Count == 0 || (long)page * pageSize >= catalog.TotalHitCount) break;
             }
             return Dispatcher.UIThread.Invoke(() =>
             {
                 if (adultMode != DmmGamePlayerApiHelper.IsAdultMode) return false;
-                viewModel.Games = games.Where(game => !string.IsNullOrWhiteSpace(game.ProductId))
-                    .DistinctBy(game => game.ProductId, StringComparer.OrdinalIgnoreCase).ToList();
+                viewModel.Games = games.DistinctBy(game => (game.ProductId.ToUpperInvariant(), game.IsFanzaCatalog)).ToList();
                 return true;
             });
         }
@@ -306,8 +314,9 @@ namespace Celestite.ViewModels.Pages
                 NotificationHelper.Warn(Localization.CatalogSelectGame);
                 return;
             }
+            if (selected.IsFanzaCatalog && !DmmGamePlayerApiHelper.IsAdultMode) return;
             var gameType = await DmmGamePlayerApiHelper.GetGameTypeFromOldKeys(selected.ProductId,
-                selected.Floor, adult: DmmGamePlayerApiHelper.IsAdultMode);
+                selected.Floor, adult: selected.IsFanzaCatalog);
             if (gameType.Failed) return;
             await DmmGamePlayerApiHelper.AddStoreProductToMyGame(gameType.Value);
         }
@@ -327,6 +336,7 @@ namespace Celestite.ViewModels.Pages
                 NotificationHelper.Warn(Localization.CatalogSelectGame);
                 return;
             }
+            if (selected.IsFanzaCatalog && !DmmGamePlayerApiHelper.IsAdultMode) return;
             if (!string.IsNullOrEmpty(HttpHelper.ActAuth))
             {
                 ProcessUtils.OpenExternalLink(DmmBrowserGameLaunchHelper.GetBrowserGameActivationUrl(selected.TransformGameId,

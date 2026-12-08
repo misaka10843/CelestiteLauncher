@@ -122,6 +122,8 @@ public sealed class SearchGameData
     public REQUEST_FLOOR Floor { get; set; }
     public PageLink Link { get; set; } = new();
 
+    [JsonIgnore] public bool IsFanzaCatalog { get; set; }
+
     private string? _transformGameId;
 
     [JsonIgnore]

@@ -1,7 +1,7 @@
 {
   "LoginSubtitle": "登录到DMM.com",
   "CatalogSearch": "按游戏名称或 ID 搜索",
-  "CatalogSearchScope": "搜索范围为已从 DMM 加载的免费游戏目录，付费或未收录的游戏不会出现。",
+  "CatalogSearchScope": "搜索已加载的 DMM 免费游戏目录。开启 FANZA 后也会搜索 FANZA 免费游戏。",
   "GameLaunching": "启动中…",
   "GameLaunchStarted": "游戏进程已启动。",
   "GameLaunchTimedOut": "启动失败，DMM 响应超时。请检查网络或代理后重试。",

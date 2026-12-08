@@ -346,7 +346,8 @@ namespace Celestite.Network
             return response.Failed ? DmmGamePlayerApiResult.Fail<List<MyGame>>(response.Exception) : DmmGamePlayerApiResult.Ok(response.Value);
         }
 
-        public static async UniTask<DmmGamePlayerApiResult<Search>> Search(REQUEST_FLOOR floor, string article, int limit = 120, int page = 1, CancellationToken cancellationToken = default)
+        public static async UniTask<DmmGamePlayerApiResult<Search>> Search(REQUEST_FLOOR floor, string article, int limit = 120, int page = 1,
+            CancellationToken cancellationToken = default, bool? adult = null)
         {
             var requestQuery = new Dictionary<string, string>
             {
@@ -356,7 +357,7 @@ namespace Celestite.Network
                 {"sort", "date"},
                 {"os", SystemInfoUtils.UserOs},
                 {"page", page.ToString()},
-                {"isAdult", IsAdultMode.ToString().ToLower() }
+                {"isAdult", (adult ?? IsAdultMode) ? "true" : "false" }
             };
             var response = await HttpHelper.DgpGetJsonWithFormQueryAsync("/v5/view/search", requestQuery,
                 DmmGamePlayerApiResponseBaseContext.Default.DmmGamePlayerApiResponseSearch, cancellationToken);
