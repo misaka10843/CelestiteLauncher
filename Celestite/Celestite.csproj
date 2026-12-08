@@ -6,7 +6,9 @@
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<InterceptorsPreviewNamespaces>$(InterceptorsPreviewNamespaces);Dapper.AOT</InterceptorsPreviewNamespaces>
-		<EnablePreviewFeatures>True</EnablePreviewFeatures>
+		<EnablePreviewFeatures>true</EnablePreviewFeatures>
+		<!-- Keep the opt-in when a newer SDK builds this target framework. -->
+		<GenerateRequiresPreviewFeaturesAttribute>true</GenerateRequiresPreviewFeaturesAttribute>
 	</PropertyGroup>
 
 	<ItemGroup>

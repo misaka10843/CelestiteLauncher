@@ -9,7 +9,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PublishAot>False</PublishAot>
     <Trimming></Trimming>
-    <EnablePreviewFeatures>True</EnablePreviewFeatures>
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <GenerateRequiresPreviewFeaturesAttribute>true</GenerateRequiresPreviewFeaturesAttribute>
     <ApplicationIcon>Assets\celestite-icon.ico</ApplicationIcon>
     <Authors>Kengxxiao</Authors>
     <Company>Kengxxiao</Company>
