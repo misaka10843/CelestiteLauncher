@@ -27,11 +27,19 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Publish Native AOT
-        run: dotnet publish Celestite.Desktop/Celestite.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishAot=true -p:PublishTrimmed=true -p:StripSymbols=true -p:DebugType=None -p:DebugSymbols=false -o publish
+      - name: Publish self-contained single executable
+        run: dotnet publish Celestite.Desktop/Celestite.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish
       - name: Archive Windows distribution
         shell: pwsh
-        run: Compress-Archive -Path publish/* -DestinationPath Celestite-win-x64.zip
+        run: |
+          $expected = @('Celestite.Desktop.exe', 'LICENSE.txt')
+          $actual = @(Get-ChildItem publish -Recurse -File | ForEach-Object {
+            [IO.Path]::GetRelativePath((Resolve-Path publish).Path, $_.FullName)
+          })
+          if ($actual.Count -ne $expected.Count -or (Compare-Object $expected $actual)) {
+            throw "Unexpected publish output: $($actual -join ', ')"
+          }
+          Compress-Archive -Path publish/Celestite.Desktop.exe,publish/LICENSE.txt -DestinationPath Celestite-win-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Celestite-win-x64
