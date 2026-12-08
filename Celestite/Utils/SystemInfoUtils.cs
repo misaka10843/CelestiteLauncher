@@ -106,7 +106,8 @@ namespace Celestite.Utils
 
         private const string ProcessElectronVersion = "33.3.1";
 
-        public const string AppConfigProtocolVersion = "5.4.3";
+        internal const string FallbackAppConfigProtocolVersion = "5.5.28";
+        internal static volatile string AppConfigProtocolVersion = FallbackAppConfigProtocolVersion;
         public const string Architecture = "amd64";
 
         private static string? _userOs;
@@ -120,18 +121,19 @@ namespace Celestite.Utils
                 return "win";
         });
 
-        private static string? _userAgent;
-        public static string RequestHeaderUserAgentName => LazyInitializer.EnsureInitialized(ref _userAgent, () =>
+        public static string RequestHeaderUserAgentName => FormatGamePlayerUserAgent(AppConfigProtocolVersion);
+
+        internal static string FormatGamePlayerUserAgent(string version)
         {
             using var sb = ZString.CreateUtf8StringBuilder();
             sb.Append("DMMGamePlayer5-");
             sb.Append(UserOs == "win" ? "Win" : "Mac");
             sb.Append('/');
-            sb.Append(AppConfigProtocolVersion); // TODO: appConfig.version 和协议有关 过低可能会invalid client
+            sb.Append(version);
             sb.Append(" Electron/");
             sb.Append(ProcessElectronVersion);
             return sb.ToString();
-        });
+        }
 
         /*
          * 通过对 cex.dll 的 Windows 版本逆向可以得知

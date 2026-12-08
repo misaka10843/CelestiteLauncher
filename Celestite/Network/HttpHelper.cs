@@ -143,14 +143,12 @@ namespace Celestite.Network
         private static async ValueTask<Stream> ConnectCallback(SocketsHttpConnectionContext context,
             CancellationToken cancellationToken)
         {
-            var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-            if (OperatingSystem.IsWindows())
-                socket.SetRawSocketOption(6, 15, [0x1]); // TCP FAST OPEN
-            if (IPAddress.TryParse(context.DnsEndPoint.Host, out _))
-            {
-                await socket.ConnectAsync(context.DnsEndPoint, cancellationToken).ConfigureAwait(false);
-                return new NetworkStream(socket, ownsSocket: true);
-            }
+            var target = context.InitialRequestMessage.RequestUri;
+            bool isProxyEndpoint = target != null &&
+                (!string.Equals(context.DnsEndPoint.Host, target.IdnHost, StringComparison.OrdinalIgnoreCase) ||
+                 context.DnsEndPoint.Port != target.Port);
+            if (isProxyEndpoint || IPAddress.TryParse(context.DnsEndPoint.Host, out _))
+                return await ConnectSocketAsync(context.DnsEndPoint, !isProxyEndpoint, cancellationToken).ConfigureAwait(false);
             var httpHost = context.DnsEndPoint.Host;
             var isExpired = false;
             if (!DnsTimeToLiveCache.TryGetValue(httpHost, out var dns) || (isExpired = !dns.NoExpireForever && DateTimeOffset.UtcNow.ToUnixTimeSeconds() > dns.ExpiredTime))
@@ -178,7 +176,7 @@ namespace Celestite.Network
                         NoExpireForever = false
                     };
                 }
-                catch (Exception)
+                catch (Exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     var record = await Dns.GetHostEntryAsync(httpHost, cancellationToken);
                     if (record.AddressList.Length == 0)
@@ -196,8 +194,24 @@ namespace Celestite.Network
                     // Logger.Info(ZString.Format("CeDNS <{0}> <{1}> <TTL:{2}>", httpHost, record.ToIPAddress().ToString(), record.TimeToLive));
                 }
             }
-            await socket.ConnectAsync(new IPEndPoint(dns.IpAddress, context.DnsEndPoint.Port), cancellationToken).ConfigureAwait(false);
-            return new NetworkStream(socket, ownsSocket: true);
+            return await ConnectSocketAsync(new IPEndPoint(dns.IpAddress, context.DnsEndPoint.Port), true, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static async ValueTask<Stream> ConnectSocketAsync(EndPoint endpoint, bool fastOpen, CancellationToken cancellationToken)
+        {
+            var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                if (fastOpen && OperatingSystem.IsWindows())
+                    socket.SetRawSocketOption(6, 15, [0x1]); // TCP FAST OPEN
+                await socket.ConnectAsync(endpoint, cancellationToken).ConfigureAwait(false);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
         }
 
         // 根证书校验
@@ -250,7 +264,7 @@ namespace Celestite.Network
                 .Handle<HttpRequestException>(x => x.InnerException is AuthenticationException)
                 .FallbackAsync(new HttpResponseMessage(), onFallbackAsync: (exception, context) =>
                 {
-                    Logger.Error("TLS Man-in-the-Middle attack detected");
+                    Logger.Error("TLS authentication failed.", exception.Exception);
                     throw new AuthenticationException(Localization.MITMDetected);
                 });
             var retryPolicy = Policy<HttpResponseMessage>
@@ -259,10 +273,16 @@ namespace Celestite.Network
                 .Or<TimeoutRejectedException>()
                 .RetryAsync(3);
             var policyHttpMessageHandler = new PolicyHttpMessageHandler(Policy.WrapAsync(sslPolicy, retryPolicy,
-                Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(5))));
+                Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(12))));
 
-            var policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust };
-            policy.CustomTrustStore.AddRange(GenerateCertificates());
+            X509ChainPolicy? policy = null;
+#if !DEBUG
+            if (!OperatingSystem.IsWindows())
+            {
+                policy = new X509ChainPolicy { TrustMode = X509ChainTrustMode.CustomRootTrust };
+                policy.CustomTrustStore.AddRange(GenerateCertificates());
+            }
+#endif
             HttpClient.DefaultProxy = DynamicProxyImpl.GetProxy();
             var socksHandler = new SocketsHttpHandler()
             {
@@ -275,19 +295,27 @@ namespace Celestite.Network
                 {
                     // RemoteCertificateValidationCallback = ServerCertificateCustomValidation_SocketsHttpHandler,
                     //RemoteCertificateValidationCallback = (sender, cert, chain, sslPolicyErrors) => true, // 取消证书验证
-#if !DEBUG
-                    CertificateChainPolicy = policy
-#endif
+                    CertificateChainPolicy = policy,
+                    CertificateRevocationCheckMode = X509RevocationMode.Online
                 },
                 Proxy = HttpClient.DefaultProxy
             };
             NetworkChange.NetworkAvailabilityChanged += NetworkChange_NetworkAddressChanged;
             policyHttpMessageHandler.InnerHandler = socksHandler;
-            var client = new HttpClient(policyHttpMessageHandler);
+            var client = new HttpClient(new GamePlayerVersionHandler(new SocketsHttpHandler
+            {
+                Proxy = HttpClient.DefaultProxy,
+                ConnectCallback = ConnectCallback,
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                SslOptions = new SslClientAuthenticationOptions
+                {
+                    CertificateRevocationCheckMode = X509RevocationMode.Online
+                }
+            }) { InnerHandler = policyHttpMessageHandler });
             client.HttpClientImpl();
             client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", SystemInfoUtils.RequestHeaderUserAgentName);
             client.DefaultRequestHeaders.TryAddWithoutValidation("Client-App", "DMMGamePlayer5");
-            client.DefaultRequestHeaders.TryAddWithoutValidation("Client-version", SystemInfoUtils.AppConfigProtocolVersion);
             return client;
         }
 

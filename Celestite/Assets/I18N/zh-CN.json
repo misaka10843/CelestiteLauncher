@@ -255,7 +255,7 @@
   "UnsupportedSystemError": "该功能只支持Windows系统",
   "LoggedUserNotFoundError": "未在DMMGamePlayer上找到已经登录的状态",
   "DmmLoginLocationNotFound": "登录失败，凭据可能无效",
-  "MITMDetected": "检测到潜在的TLS中间人攻击，网络不安全",
+  "MITMDetected": "TLS 验证失败。请检查代理协议、端口和证书，或关闭代理的 HTTPS 解密后重试。",
 
   "AccountSwitch": "切换",
   "AccountDelete": "删除",

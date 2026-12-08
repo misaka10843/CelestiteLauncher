@@ -255,7 +255,7 @@
   "UnsupportedSystemError": "This feature is only supported on Windows systems",
   "LoggedUserNotFoundError": "No logged-in state found on DMMGamePlayer",
   "DmmLoginLocationNotFound": "Login failed, credentials may be invalid",
-  "MITMDetected": "Detected a potential TLS man-in-the-middle attack, the network is not secure",
+  "MITMDetected": "TLS verification failed. Check the proxy protocol, port and certificate, or turn off HTTPS inspection and try again.",
 
   "AccountSwitch": "Switch",
   "AccountDelete": "Delete",

@@ -58,6 +58,7 @@ namespace Celestite.Utils
         private static void ReportLaunchException(Exception error) =>
             NotificationHelper.Error(error switch
             {
+                System.Security.Authentication.AuthenticationException => Localization.MITMDetected,
                 TimeoutRejectedException or TimeoutException or OperationCanceledException => Localization.GameLaunchTimedOut,
                 HttpRequestException => Localization.GameLaunchNetworkFailed,
                 _ => Localization.GameLaunchUnexpectedFailure
